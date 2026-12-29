@@ -1,0 +1,24 @@
+{
+  "name": "GO PERSONAL LIFE MANAGEMNT SYSTEM",
+  "short_name": "GO-Personal Lifw",
+  "description": "Pwrsonal assistance app.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d32f2f",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./IMG_10.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./IMG_10.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
