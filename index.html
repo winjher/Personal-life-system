@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Life System — Unified Vault & Simulator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    :root { color-scheme: light; }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-semibold text-slate-900 truncate leading-tight">Personal Life System</h1>
+            <p class="text-xs text-slate-500 truncate">Unified prototype · Local browser state</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-export-sql" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i> Export .SQL
+          </button>
+          <button id="btn-export-json" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON
+          </button>
+          <button id="btn-reset-demo" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+          </button>
+          <button id="btn-quick-expense" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Log Expense
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav id="nav-tabs" class="flex gap-1 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1" aria-label="Primary modules">
+        <button data-tab="overview" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview
+        </button>
+        <button data-tab="phonebook" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <i data-lucide="book-user" class="w-4 h-4"></i> Phone Book &amp; Vault
+        </button>
+        <button data-tab="health" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <i data-lucide="heart-pulse" class="w-4 h-4"></i> Health &amp; Stock
+        </button>
+        <button data-tab="pets" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <i data-lucide="paw-print" class="w-4 h-4"></i> Pets
+        </button>
+        <button data-tab="basket" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <i data-lucide="wallet" class="w-4 h-4"></i> Basket &amp; Cards
+        </button>
+        <button data-tab="heirs" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> Heirs &amp; PDFs
+        </button>
+        <button data-tab="simulator" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <i data-lucide="sliders" class="w-4 h-4"></i> What-If Simulator
+        </button>
+        <button data-tab="sql" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <i data-lucide="terminal" class="w-4 h-4"></i> SQL Console
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- OVERVIEW VIEW -->
+    <section id="view-overview" class="view-panel space-y-6">
+      <div id="overview-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Category Chart -->
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Unified Basket Breakdown</h2>
+              <p class="text-xs text-slate-500">Every logged expense pooled across life modules (₱)</p>
+            </div>
+            <span id="overview-total-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 tabular-nums"></span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-overview-basket"></canvas>
+          </div>
+        </div>
+
+        <!-- Smart Alerts -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-semibold text-slate-900">Automated Alerts</h2>
+            <span id="alert-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"></span>
+          </div>
+          <div id="overview-alerts" class="space-y-2.5 overflow-y-auto max-h-72 pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Recent Activity & Quick Actions -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-semibold text-slate-900">Recent Basket Entries</h2>
+            <button data-goto="basket" class="text-xs font-medium text-blue-600 hover:text-blue-700">View full ledger &rarr;</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 border-b border-slate-100">
+                <tr>
+                  <th class="py-2 pr-3">Date</th>
+                  <th class="py-2 pr-3">Item</th>
+                  <th class="py-2 pr-3">Module</th>
+                  <th class="py-2 pr-3">Payment</th>
+                  <th class="py-2 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="overview-recent-rows" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h2 class="text-base font-semibold text-slate-900">Quick Actions</h2>
+          <button data-goto="health" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition text-left">
+            <span class="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+              <i data-lucide="pill" class="w-4 h-4 text-blue-600"></i> Check Medicine &amp; Hygiene Stock
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button data-goto="pets" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition text-left">
+            <span class="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+              <i data-lucide="paw-print" class="w-4 h-4 text-amber-600"></i> Manage Pets, Grooming &amp; Food
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button data-goto="heirs" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition text-left">
+            <span class="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+              <i data-lucide="file-up" class="w-4 h-4 text-emerald-600"></i> Attach Heir PDF Documents
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button data-goto="simulator" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition text-left">
+            <span class="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+              <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i> Run What-If Cash Simulation
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <p class="text-[11px] text-slate-500 pt-1">Sample figures are preloaded for Imus, Cavite demo purposes. Never store full card numbers, CVVs, or passwords here.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHONE BOOK & PERSONAL VAULT VIEW -->
+    <section id="view-phonebook" class="view-panel hidden space-y-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Encoded Personal Info Vault</h2>
+            <p class="text-xs text-slate-500">Single source of truth referenced across health reports, emergencies, and heir documents (IDs masked).</p>
+          </div>
+          <button id="btn-edit-profile" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Profile
+          </button>
+        </div>
+        <div id="profile-vault-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Master Phone Book</h2>
+            <p class="text-xs text-slate-500">Emergency, doctors, banks, suppliers, and legal contacts linked to your modules.</p>
+          </div>
+          <button id="btn-add-contact" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shrink-0">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Add Contact
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="contact-search" type="text" placeholder="Search name, role, or notes..." class="flex-1 px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="contact-filter" class="px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="All">All Categories</option>
+            <option value="Emergency">Emergency</option>
+            <option value="Family">Family</option>
+            <option value="Doctor / Hospital">Doctor / Hospital</option>
+            <option value="Bank / Card">Bank / Card</option>
+            <option value="Supplier">Supplier</option>
+            <option value="Legal / Heirs">Legal / Heirs</option>
+          </select>
+        </div>
+
+        <div id="contacts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- HEALTH, MEDICINE & HYGIENE VIEW -->
+    <section id="view-health" class="view-panel hidden space-y-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Medicine, Hygiene &amp; Materials Tracker</h2>
+            <p class="text-xs text-slate-500">Adjust stock with + / &minus;. Click <strong>Restock</strong> to add the purchase straight to your Unified Basket.</p>
+          </div>
+          <button id="btn-add-inventory" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Item
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2" id="inventory-filter-pills">
+          <button data-inv-filter="All" class="inv-pill px-3 py-1.5 text-xs font-medium rounded-full transition">All</button>
+          <button data-inv-filter="Maintenance" class="inv-pill px-3 py-1.5 text-xs font-medium rounded-full transition">Maintenance Med</button>
+          <button data-inv-filter="Acute" class="inv-pill px-3 py-1.5 text-xs font-medium rounded-full transition">Acute / OTC</button>
+          <button data-inv-filter="Supplement" class="inv-pill px-3 py-1.5 text-xs font-medium rounded-full transition">Supplement</button>
+          <button data-inv-filter="Hygiene" class="inv-pill px-3 py-1.5 text-xs font-medium rounded-full transition">Hygiene</button>
+          <button data-inv-filter="Materials" class="inv-pill px-3 py-1.5 text-xs font-medium rounded-full transition">Materials</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 pr-3">Item</th>
+                <th class="py-2.5 pr-3">Type</th>
+                <th class="py-2.5 pr-3">Stock</th>
+                <th class="py-2.5 pr-3">Reorder At</th>
+                <th class="py-2.5 pr-3">Expiry</th>
+                <th class="py-2.5 pr-3 text-right">Unit Cost</th>
+                <th class="py-2.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-rows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Hospital Reports &amp; Lab Log</h2>
+            <p class="text-xs text-slate-500">Linked to your doctors, HMO/PhilHealth coverage, and PDF report references.</p>
+          </div>
+          <button id="btn-add-report" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl transition shrink-0">
+            <i data-lucide="file-plus" class="w-4 h-4"></i> Add Report
+          </button>
+        </div>
+        <div id="reports-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- PETS VIEW -->
+    <section id="view-pets" class="view-panel hidden space-y-6">
+      <div id="pets-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Enrolled Pets Roster</h2>
+            <p class="text-xs text-slate-500">Enroll every pet here. Use quick buttons to log food or grooming straight into your Unified Basket.</p>
+          </div>
+          <button id="btn-add-pet" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Enroll New Pet
+          </button>
+        </div>
+        <div id="pets-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Pet Expenses Log (From Unified Basket)</h2>
+            <p class="text-xs text-slate-500">All grooming, food, and vet entries tagged under <strong>Pets</strong>.</p>
+          </div>
+          <button data-goto="basket" class="text-xs font-medium text-blue-600 hover:text-blue-700">Open full ledger &rarr;</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2 pr-3">Date</th>
+                <th class="py-2 pr-3">Description</th>
+                <th class="py-2 pr-3">Payment Method</th>
+                <th class="py-2 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="pets-expense-rows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- UNIFIED BASKET & CREDIT CARDS VIEW -->
+    <section id="view-basket" class="view-panel hidden space-y-6">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Credit Card Payments &amp; Utilization</h2>
+            <p class="text-xs text-slate-500">Adding a card expense below automatically updates the linked card balance here.</p>
+          </div>
+        </div>
+        <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Unified Basket Ledger</h2>
+            <p class="text-xs text-slate-500">One basket capturing Health, Hygiene, Materials, Belongings, Recreation, and Bills.</p>
+          </div>
+          <button id="btn-add-expense-2" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Entry
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="basket-search" type="text" placeholder="Search item, vendor, or notes..." class="flex-1 px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="basket-cat-filter" class="px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="All">All Modules</option>
+            <option value="Health & Meds">Health &amp; Meds</option>
+            <option value="Hygiene">Hygiene</option>
+            <option value="Materials">Materials</option>
+            <option value="Belongings">Belongings</option>
+            <option value="Recreation">Recreation</option>
+            <option value="Pets">Pets</option>
+            <option value="Bills & Card Payment">Bills &amp; Card Payment</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 pr-3">Date</th>
+                <th class="py-2.5 pr-3">Description</th>
+                <th class="py-2.5 pr-3">Module</th>
+                <th class="py-2.5 pr-3">Payment Method</th>
+                <th class="py-2.5 pr-3 text-right">Amount</th>
+                <th class="py-2.5 text-right">Remove</th>
+              </tr>
+            </thead>
+            <tbody id="basket-rows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-sm">
+          <span class="text-slate-500">Filtered Basket Total</span>
+          <span id="basket-filtered-total" class="text-lg font-bold text-slate-900 tabular-nums">₱0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- HEIRS & PDF CHECKLIST VIEW -->
+    <section id="view-heirs" class="view-panel hidden space-y-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Heir PDF Vault Checklist</h2>
+            <p class="text-xs text-slate-500">Attach PDF files locally to log their filename, size, and timestamp (files stay on your device, never uploaded online).</p>
+          </div>
+          <button id="btn-add-heir-doc" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shrink-0">
+            <i data-lucide="file-plus" class="w-4 h-4"></i> Add Slot
+          </button>
+        </div>
+
+        <div class="mb-5">
+          <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+            <span>Documentation Readiness</span>
+            <span id="heir-progress-text" class="tabular-nums">0 / 0 documented</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="heir-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="heir-docs-list" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h2 class="text-base font-semibold text-slate-900 mb-3">Registered Heirs &amp; Access Levels</h2>
+        <div id="heirs-people-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- WHAT-IF EXPENSE SIMULATOR VIEW -->
+    <section id="view-simulator" class="view-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Scenario Controls</h2>
+            <p class="text-xs text-slate-500">Stress-test your real Unified Basket averages against life events.</p>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-medium">
+              <label for="sim-cash" class="text-slate-700">Liquid Cash / Emergency Fund</label>
+              <span id="sim-cash-val" class="text-blue-700 tabular-nums font-semibold">₱240,000</span>
+            </div>
+            <input id="sim-cash" type="range" min="20000" max="1000000" step="10000" value="240000" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-medium">
+              <label for="sim-income" class="text-slate-700">Monthly Income</label>
+              <span id="sim-income-val" class="text-blue-700 tabular-nums font-semibold">₱65,000</span>
+            </div>
+            <input id="sim-income" type="range" min="0" max="200000" step="5000" value="65000" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-medium">
+              <label for="sim-inflation" class="text-slate-700">Meds &amp; Hygiene Price Jump</label>
+              <span id="sim-inflation-val" class="text-blue-700 tabular-nums font-semibold">+10%</span>
+            </div>
+            <input id="sim-inflation" type="range" min="0" max="50" step="5" value="10" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-medium">
+              <label for="sim-medshock" class="text-slate-700">One-Time Medical Shock</label>
+              <span id="sim-medshock-val" class="text-rose-600 tabular-nums font-semibold">₱50,000</span>
+            </div>
+            <input id="sim-medshock" type="range" min="0" max="300000" step="10000" value="50000" class="w-full" />
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 space-y-2.5">
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <input id="sim-pause-rec" type="checkbox" checked class="w-4 h-4 rounded accent-blue-600" />
+              Pause Recreation spend during crisis
+            </label>
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <input id="sim-pay-cards" type="checkbox" checked class="w-4 h-4 rounded accent-blue-600" />
+              Pay credit cards in full (avoid 3%/mo interest)
+            </label>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-5">
+          <div id="sim-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">12-Month Cash Balance Projection</h2>
+                <p class="text-xs text-slate-500">Baseline vs. stress scenario with your current Basket burn rate</p>
+              </div>
+            </div>
+            <div class="relative h-72">
+              <canvas id="chart-simulator"></canvas>
+            </div>
+          </div>
+          <div id="sim-insight" class="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-sm text-blue-900"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SQL CONSOLE & EXPORT VIEW -->
+    <section id="view-sql" class="view-panel hidden space-y-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">SQL Query Preview &amp; Export</h2>
+            <p class="text-xs text-slate-500">Query your live in-memory tables below or download a full <code>.sql</code> dump for Supabase, PostgreSQL, or DB Browser for SQLite.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select id="sql-dialect" class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white">
+              <option value="postgres">PostgreSQL / Supabase</option>
+              <option value="sqlite">SQLite (Local .db)</option>
+            </select>
+            <button id="btn-copy-sql" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy .SQL
+            </button>
+            <button id="btn-download-sql-tab" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download .SQL
+            </button>
+          </div>
+        </div>
+
+        <div id="sql-tables-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2"></div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center gap-2" id="sql-presets">
+          <span class="text-xs font-semibold text-slate-500 mr-1">Presets:</span>
+          <button data-sql-preset="spend_by_module" class="sql-preset-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition">Spend by Module</button>
+          <button data-sql-preset="expenses_all" class="sql-preset-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition">All Expenses</button>
+          <button data-sql-preset="pets_summary" class="sql-preset-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition">Enrolled Pets</button>
+          <button data-sql-preset="cards_due" class="sql-preset-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition">Credit Cards</button>
+          <button data-sql-preset="low_stock" class="sql-preset-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition">Low Stock</button>
+          <button data-sql-preset="heirs_pending" class="sql-preset-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition">Pending Heir PDFs</button>
+          <button data-sql-preset="contacts_dir" class="sql-preset-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition">Phone Book</button>
+        </div>
+
+        <div class="space-y-2">
+          <textarea id="sql-query-input" rows="4" spellcheck="false" class="w-full font-mono text-xs sm:text-sm p-3.5 rounded-xl border border-slate-200 bg-slate-950 text-emerald-300 focus:outline-none focus:ring-2 focus:ring-blue-500">SELECT module, COUNT(*) AS entries, SUM(amount) AS total_php
+FROM expenses
+GROUP BY module
+ORDER BY total_php DESC;</textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-[11px] text-slate-500">Supports presets plus custom <code>SELECT * FROM &lt;table&gt; [WHERE col = 'val'] [ORDER BY col ASC|DESC] [LIMIT n]</code>.</p>
+            <button id="btn-run-sql" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Run Query
+            </button>
+          </div>
+        </div>
+
+        <div id="sql-result-meta" class="text-xs font-medium text-slate-600"></div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead id="sql-result-head" class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200"></thead>
+            <tbody id="sql-result-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-slate-900">Generated <code>.sql</code> Dump Preview</h3>
+          <span id="sql-dump-size" class="text-xs text-slate-500 tabular-nums"></span>
+        </div>
+        <pre id="sql-dump-preview" class="font-mono text-[11px] leading-relaxed p-4 rounded-xl bg-slate-950 text-slate-200 overflow-x-auto max-h-72 overflow-y-auto"></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Generic Modal -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-base font-semibold text-slate-900">Modal</h3>
+        <button id="modal-close" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pls_prototype_v1';
+
+    function defaultState() {
+      return {
+        profile: {
+          fullName: 'Juan Dela Cruz (Sample)',
+          bloodType: 'O+',
+          allergies: 'Penicillin',
+          location: 'Imus, Cavite',
+          iceContact: 'Maria Dela Cruz · 0917-555-0142',
+          philHealth: 'XX-XXXXXXXXX-4',
+          sss: 'XX-XXXXXXX-1',
+          tin: 'XXX-XXX-XXX-000'
+        },
+        contacts: [
+          { id: 'c1', name: 'Maria Dela Cruz', role: 'Spouse / Primary Heir', category: 'Family', phone: '0917-555-0142', email: 'maria@example.com', notes: 'ICE Contact & Co-owner' },
+          { id: 'c2', name: 'Imus Rescue / Emergency', role: 'Local Emergency Hotline', category: 'Emergency', phone: '(046) 471-0000', email: '', notes: '24/7 response desk' },
+          { id: 'c3', name: 'Dr. Ramon Santos', role: 'Internal Medicine', category: 'Doctor / Hospital', phone: '0918-555-0291', email: 'clinic.santos@example.com', notes: 'De La Salle / Imus Medical' },
+          { id: 'c4', name: 'BPI Card Hotline', role: 'Card Support (**** 4821)', category: 'Bank / Card', phone: '(02) 889-10000', email: '', notes: 'Lost card & billing dispute' },
+          { id: 'c5', name: 'Mercury Drug Imus', role: 'Preferred Pharmacy', category: 'Supplier', phone: '0920-555-0388', email: '', notes: 'Maintenance meds refill' },
+          { id: 'c6', name: 'Atty. Elena Reyes', role: 'Estate & Legal Counsel', category: 'Legal / Heirs', phone: '0917-555-0911', email: 'elena.reyes@example.com', notes: 'Will & land title custodian' }
+        ],
+        inventory: [
+          { id: 'i1', name: 'Losartan 50mg (30 tabs)', type: 'Maintenance', stock: 8, reorder: 10, expiry: '2027-01-20', unitCost: 390 },
+          { id: 'i2', name: 'Paracetamol 500mg', type: 'Acute', stock: 20, reorder: 8, expiry: '2027-09-15', unitCost: 95 },
+          { id: 'i3', name: 'Vitamin D3 + Zinc', type: 'Supplement', stock: 12, reorder: 10, expiry: '2027-06-30', unitCost: 450 },
+          { id: 'i4', name: 'Antibacterial Soap (3-pack)', type: 'Hygiene', stock: 2, reorder: 3, expiry: '2028-04-01', unitCost: 185 },
+          { id: 'i5', name: 'Toothpaste & Floss Set', type: 'Hygiene', stock: 4, reorder: 2, expiry: '2027-11-12', unitCost: 260 },
+          { id: 'i6', name: 'Printer Ink / Paper Ream', type: 'Materials', stock: 1, reorder: 2, expiry: '2029-01-01', unitCost: 320 }
+        ],
+        reports: [
+          { id: 'r1', date: '2026-11-14', facility: 'Imus Medical Center', doctor: 'Dr. Ramon Santos', diagnosis: 'Annual Blood Chemistry & Lipid Panel', hmo: 'HMO Approved', pdfName: 'lab_panel_nov2026.pdf', followUp: '2027-05-14' },
+          { id: 'r2', date: '2026-08-03', facility: 'Cavite Dental Care', doctor: 'Dr. Liza Tan', diagnosis: 'Routine Prophylaxis & Checkup', hmo: 'Self-paid', pdfName: 'dental_aug2026.pdf', followUp: '2027-02-03' }
+        ],
+        cards: [
+          { id: 'CARD-01', name: 'BPI Blue Rewards', last4: '4821', limit: 120000, balance: 14850, dueDay: 18 },
+          { id: 'CARD-02', name: 'RCBC Flex Visa', last4: '9034', limit: 80000, balance: 6200, dueDay: 24 },
+          { id: 'CARD-03', name: 'UnionBank Cashback', last4: '1175', limit: 100000, balance: 2950, dueDay: 8 }
+        ],
+        expenses: [
+          { id: 'e1', date: '2026-12-27', desc: 'Monthly Maintenance Meds Refill', module: 'Health & Meds', payment: 'CARD-01', amount: 1850 },
+          { id: 'e2', date: '2026-12-24', desc: 'Hygiene & Household Bulk Restock', module: 'Hygiene', payment: 'GCash', amount: 2140 },
+          { id: 'e3', date: '2026-12-21', desc: 'Meralco & Fiber Internet', module: 'Bills & Card Payment', payment: 'CARD-01', amount: 6450 },
+          { id: 'e4', date: '2026-12-18', desc: 'Home Office Paper & Cables', module: 'Materials', payment: 'CARD-02', amount: 1620 },
+          { id: 'e5', date: '2026-12-15', desc: 'Gym Membership & Weekend Trip', module: 'Recreation', payment: 'CARD-02', amount: 4580 },
+          { id: 'e6', date: '2026-12-10', desc: 'Laptop Sleeve & Backup SSD', module: 'Belongings', payment: 'CARD-03', amount: 2950 },
+          { id: 'e7', date: '2026-12-05', desc: 'Groceries & Fresh Produce', module: 'Materials', payment: 'CARD-01', amount: 6550 },
+          { id: 'e8', date: '2026-12-02', desc: 'Clinic Consultation & Labs', module: 'Health & Meds', payment: 'Cash', amount: 1800 },
+          { id: 'e9', date: '2026-12-22', desc: 'Pet Food: Milo & Luna Monthly Supply', module: 'Pets', payment: 'CARD-01', amount: 2700 },
+          { id: 'e10', date: '2026-12-19', desc: 'Grooming: Milo Full Groom & Trim', module: 'Pets', payment: 'GCash', amount: 950 }
+        ],
+        pets: [
+          { id: 'p1', name: 'Milo', species: 'Dog', breed: 'Golden Retriever', age: '3 yrs', weight: '26 kg', foodType: 'Dry Kibble (Lamb & Rice)', foodCost: 1850, groomCost: 950, groomFreq: 'Monthly', nextGroom: '2027-01-19', vetNotes: 'Anti-rabies up to date' },
+          { id: 'p2', name: 'Luna', species: 'Cat', breed: 'Domestic Shorthair', age: '2 yrs', weight: '4.1 kg', foodType: 'Wet & Dry Mix (Tuna)', foodCost: 850, groomCost: 600, groomFreq: 'Every 6 weeks', nextGroom: '2027-01-08', vetNotes: 'Deworming due Jan 2027' }
+        ],
+        heirs: [
+          { id: 'h1', name: 'Maria Dela Cruz', relation: 'Spouse', share: '50%', access: 'Co-owner' },
+          { id: 'h2', name: 'Miguel Dela Cruz', relation: 'Child', share: '25%', access: 'Heirs Only' },
+          { id: 'h3', name: 'Sofia Dela Cruz', relation: 'Child', share: '25%', access: 'Heirs Only' }
+        ],
+        heirDocs: [
+          { id: 'd1', title: 'Last Will & Testament', category: 'Legal', access: 'Heirs Only', pdfName: 'will_signed_2025.pdf', pdfSize: '1.2 MB', uploadedAt: '2026-01-12' },
+          { id: 'd2', title: 'Land Title / Property Deed', category: 'Property', access: 'Co-owner', pdfName: 'tct_imus_property.pdf', pdfSize: '2.8 MB', uploadedAt: '2026-02-04' },
+          { id: 'd3', title: 'Life & HMO Insurance Policies', category: 'Insurance', access: 'Co-owner', pdfName: '', pdfSize: '', uploadedAt: '' },
+          { id: 'd4', title: 'Bank Accounts & Card Reference Sheet', category: 'Finance', access: 'Heirs Only', pdfName: '', pdfSize: '', uploadedAt: '' },
+          { id: 'd5', title: 'Master Medical Summary & Blood Type', category: 'Health', access: 'Co-owner', pdfName: 'medical_summary_2026.pdf', pdfSize: '640 KB', uploadedAt: '2026-11-15' },
+          { id: 'd6', title: 'Government IDs (Masked Copies)', category: 'Identity', access: 'Private', pdfName: '', pdfSize: '', uploadedAt: '' }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.expenses) && Array.isArray(parsed.cards)) {
+            if (!Array.isArray(parsed.pets)) parsed.pets = defaultState().pets;
+            return parsed;
+          }
+        }
+      } catch (e) { /* ignore storage errors */ }
+      return defaultState();
+    }
+
+    let state = loadState();
+    let activeTab = 'overview';
+    let invFilter = 'All';
+    let overviewChart = null;
+    let simChart = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore */ }
+    }
+
+    function fmtPeso(n) {
+      const val = Number(n) || 0;
+      return '₱' + val.toLocaleString('en-PH', { maximumFractionDigits: 0 });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function openModal(title, html, onReady) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+      if (typeof onReady === 'function') onReady(document.getElementById('modal-body'));
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById('view-' + tab);
+      if (panel) panel.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tab;
+        btn.className = 'nav-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition ' +
+          (isCurrent ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900');
+      });
+
+      renderActiveTab();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getAlerts() {
+      const alerts = [];
+      const today = new Date('2026-12-29T00:00:00');
+      state.inventory.forEach(item => {
+        if (item.stock <= item.reorder) {
+          alerts.push({ level: 'amber', title: `Low Stock: ${item.name}`, detail: `${item.stock} left (reorder at ${item.reorder})`, goto: 'health' });
+        }
+        const exp = new Date(item.expiry + 'T00:00:00');
+        const days = Math.round((exp - today) / 86400000);
+        if (days <= 45) {
+          alerts.push({ level: 'rose', title: `Expiring Soon: ${item.name}`, detail: `Expires ${item.expiry} (${days} days)`, goto: 'health' });
+        }
+      });
+      state.cards.forEach(card => {
+        if (card.balance > 0) {
+          alerts.push({ level: 'blue', title: `Card Due (Day ${card.dueDay}): ${card.name}`, detail: `Balance ${fmtPeso(card.balance)}`, goto: 'basket' });
+        }
+      });
+      (state.pets || []).forEach(pet => {
+        if (pet.nextGroom) {
+          const gd = new Date(pet.nextGroom + 'T00:00:00');
+          const days = Math.round((gd - today) / 86400000);
+          if (days <= 14) {
+            alerts.push({ level: 'amber', title: `Grooming Soon: ${pet.name}`, detail: `Due ${pet.nextGroom} (${days >= 0 ? days + ' days' : 'overdue'})`, goto: 'pets' });
+          }
+        }
+      });
+      const missingDocs = state.heirDocs.filter(d => !d.pdfName).length;
+      if (missingDocs > 0) {
+        alerts.push({ level: 'slate', title: `${missingDocs} Heir PDF(s) Pending`, detail: 'Attach PDFs in Heirs & PDFs vault', goto: 'heirs' });
+      }
+      return alerts;
+    }
+
+    function renderOverview() {
+      const totalSpend = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const totalCardBal = state.cards.reduce((s, c) => s + Number(c.balance || 0), 0);
+      const lowStockCount = state.inventory.filter(i => i.stock <= i.reorder).length;
+      const docsDone = state.heirDocs.filter(d => !!d.pdfName).length;
+      const docsTotal = state.heirDocs.length;
+
+      document.getElementById('overview-kpis').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Unified Basket Spend</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">${fmtPeso(totalSpend)}</p>
+          <p class="text-xs text-slate-500 mt-1">${state.expenses.length} recorded entries</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Total Card Balances</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">${fmtPeso(totalCardBal)}</p>
+          <p class="text-xs text-blue-600 mt-1">${state.cards.length} active cards tracked</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Low Stock / Reorder Alerts</p>
+          <p class="text-2xl font-bold ${lowStockCount > 0 ? 'text-amber-600' : 'text-emerald-600'} mt-1 tabular-nums">${lowStockCount}</p>
+          <p class="text-xs text-slate-500 mt-1">Across ${state.inventory.length} tracked items</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Heir PDF Readiness</p>
+          <p class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">${docsDone} / ${docsTotal}</p>
+          <p class="text-xs text-slate-500 mt-1">${docsTotal ? Math.round((docsDone / docsTotal) * 100) : 0}% documented</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Enrolled Pets</p>
+          <p class="text-2xl font-bold text-amber-600 mt-1 tabular-nums">${(state.pets || []).length}</p>
+          <p class="text-xs text-slate-500 mt-1">Grooming &amp; food linked</p>
+        </div>
+      `;
+
+      document.getElementById('overview-total-badge').textContent = `Total: ${fmtPeso(totalSpend)}`;
+
+      // Category Chart
+      const catMap = {};
+      state.expenses.forEach(e => {
+        catMap[e.module] = (catMap[e.module] || 0) + Number(e.amount || 0);
+      });
+      const labels = Object.keys(catMap);
+      const data = labels.map(k => catMap[k]);
+      const ctx = document.getElementById('chart-overview-basket').getContext('2d');
+      if (overviewChart) overviewChart.destroy();
+      overviewChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Spend (₱)',
+            data,
+            backgroundColor: ['#2563eb', '#0ea5e9', '#10b981', '#6366f1', '#f59e0b', '#d97706', '#64748b', '#ec4899'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => fmtPeso(c.raw) } }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { callback: v => '₱' + (v >= 1000 ? (v / 1000) + 'k' : v) },
+              grid: { color: '#f1f5f9' }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // Alerts
+      const alerts = getAlerts();
+      document.getElementById('alert-count-badge').textContent = alerts.length;
+      const colorMap = {
+        amber: 'bg-amber-50 border-amber-200 text-amber-900',
+        rose: 'bg-rose-50 border-rose-200 text-rose-900',
+        blue: 'bg-blue-50 border-blue-200 text-blue-900',
+        slate: 'bg-slate-50 border-slate-200 text-slate-800'
+      };
+      document.getElementById('overview-alerts').innerHTML = alerts.length
+        ? alerts.map(a => `
+            <button data-goto="${a.goto}" class="w-full text-left p-3 rounded-xl border ${colorMap[a.level]} hover:opacity-90 transition">
+              <p class="text-xs font-semibold">${escapeHtml(a.title)}</p>
+              <p class="text-xs opacity-80 mt-0.5">${escapeHtml(a.detail)}</p>
+            </button>
+          `).join('')
+        : '<p class="text-xs text-slate-500">Everything looks caught up.</p>';
+
+      // Recent rows
+      const recent = [...state.expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+      document.getElementById('overview-recent-rows').innerHTML = recent.map(e => `
+        <tr>
+          <td class="py-2.5 pr-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(e.date)}</td>
+          <td class="py-2.5 pr-3 font-medium text-slate-800">${escapeHtml(e.desc)}</td>
+          <td class="py-2.5 pr-3"><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${escapeHtml(e.module)}</span></td>
+          <td class="py-2.5 pr-3 text-xs text-slate-600">${escapeHtml(paymentLabel(e.payment))}</td>
+          <td class="py-2.5 text-right font-semibold text-slate-900 tabular-nums">${fmtPeso(e.amount)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function paymentLabel(code) {
+      const card = state.cards.find(c => c.id === code);
+      return card ? `${card.name} (**** ${card.last4})` : code;
+    }
+
+    function renderPhonebook() {
+      const p = state.profile;
+      const fields = [
+        ['Full Name', p.fullName],
+        ['Blood Type', p.bloodType],
+        ['Allergies', p.allergies],
+        ['Location', p.location],
+        ['ICE Contact', p.iceContact],
+        ['PhilHealth (masked)', p.philHealth],
+        ['SSS (masked)', p.sss],
+        ['TIN (masked)', p.tin]
+      ];
+      document.getElementById('profile-vault-grid').innerHTML = fields.map(([k, v]) => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+          <p class="text-[11px] uppercase tracking-wide text-slate-500 font-medium">${escapeHtml(k)}</p>
+          <p class="text-sm font-semibold text-slate-800 mt-0.5 break-words">${escapeHtml(v)}</p>
+        </div>
+      `).join('');
+
+      const q = (document.getElementById('contact-search').value || '').toLowerCase();
+      const cat = document.getElementById('contact-filter').value;
+      const list = state.contacts.filter(c => {
+        const matchCat = cat === 'All' || c.category === cat;
+        const matchQ = !q || `${c.name} ${c.role} ${c.phone} ${c.notes}`.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById('contacts-grid').innerHTML = list.length ? list.map(c => `
+        <div class="p-4 rounded-xl border border-slate-200 hover:border-blue-200 transition bg-white flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-semibold text-sm text-slate-900">${escapeHtml(c.name)}</p>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">${escapeHtml(c.category)}</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(c.role)}</p>
+          </div>
+          <div class="text-xs text-slate-700 space-y-1 pt-2 border-t border-slate-100">
+            <p class="font-medium tabular-nums">${escapeHtml(c.phone)}</p>
+            ${c.email ? `<p class="text-slate-500 truncate">${escapeHtml(c.email)}</p>` : ''}
+            ${c.notes ? `<p class="text-slate-500 italic">${escapeHtml(c.notes)}</p>` : ''}
+          </div>
+        </div>
+      `).join('') : '<p class="text-sm text-slate-500 col-span-full py-6 text-center">No matching contacts.</p>';
+    }
+
+    function renderHealth() {
+      document.querySelectorAll('.inv-pill').forEach(btn => {
+        const active = btn.dataset.invFilter === invFilter;
+        btn.className = 'inv-pill px-3 py-1.5 text-xs font-medium rounded-full transition ' +
+          (active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+      });
+
+      const items = state.inventory.filter(i => invFilter === 'All' || i.type === invFilter);
+      document.getElementById('inventory-rows').innerHTML = items.map(item => {
+        const low = item.stock <= item.reorder;
+        return `
+          <tr>
+            <td class="py-3 pr-3 font-medium text-slate-900">${escapeHtml(item.name)}</td>
+            <td class="py-3 pr-3"><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${escapeHtml(item.type)}</span></td>
+            <td class="py-3 pr-3">
+              <div class="inline-flex items-center gap-1.5">
+                <button data-stock-dec="${item.id}" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold leading-none">&minus;</button>
+                <span class="min-w-[2rem] text-center font-semibold tabular-nums ${low ? 'text-amber-600' : 'text-slate-900'}">${item.stock}</span>
+                <button data-stock-inc="${item.id}" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold leading-none">+</button>
+              </div>
+            </td>
+            <td class="py-3 pr-3 text-xs text-slate-500 tabular-nums">${item.reorder}</td>
+            <td class="py-3 pr-3 text-xs text-slate-600 tabular-nums whitespace-nowrap">${escapeHtml(item.expiry)}</td>
+            <td class="py-3 pr-3 text-right text-xs font-semibold text-slate-800 tabular-nums">${fmtPeso(item.unitCost)}</td>
+            <td class="py-3 text-right">
+              <button data-restock="${item.id}" class="px-2.5 py-1 text-xs font-medium rounded-lg ${low ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'} transition">
+                Restock &rarr; Basket
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('reports-list').innerHTML = state.reports.map(r => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="font-semibold text-sm text-slate-900">${escapeHtml(r.diagnosis)}</p>
+              <p class="text-xs text-slate-500">${escapeHtml(r.facility)} &middot; ${escapeHtml(r.doctor)}</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${r.hmo.includes('Approved') ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'} shrink-0">${escapeHtml(r.hmo)}</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-2 border-t border-slate-200">
+            <span>Visit: <strong>${escapeHtml(r.date)}</strong></span>
+            <span>Follow-up: <strong>${escapeHtml(r.followUp || '—')}</strong></span>
+            <span class="inline-flex items-center gap-1 text-blue-700 font-medium"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> ${escapeHtml(r.pdfName || 'No PDF')}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderBasket() {
+      document.getElementById('cards-grid').innerHTML = state.cards.map(c => {
+        const pct = c.limit > 0 ? Math.min(100, Math.round((c.balance / c.limit) * 100)) : 0;
+        const barColor = pct >= 70 ? 'bg-rose-500' : pct >= 35 ? 'bg-amber-500' : 'bg-blue-600';
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-semibold text-sm text-slate-900">${escapeHtml(c.name)}</p>
+                <p class="text-xs text-slate-500">**** ${escapeHtml(c.last4)} &middot; Due day ${c.dueDay}</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 tabular-nums">${pct}% used</span>
+            </div>
+            <div>
+              <div class="flex justify-between items-baseline mb-1.5">
+                <span class="text-xl font-bold text-slate-900 tabular-nums">${fmtPeso(c.balance)}</span>
+                <span class="text-xs text-slate-500 tabular-nums">of ${fmtPeso(c.limit)}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <button data-pay-card="${c.id}" ${c.balance <= 0 ? 'disabled' : ''} class="w-full py-2 text-xs font-semibold rounded-xl transition ${c.balance > 0 ? 'bg-slate-900 hover:bg-slate-800 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+              ${c.balance > 0 ? `Pay Full Balance (${fmtPeso(c.balance)})` : 'Paid in Full'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const q = (document.getElementById('basket-search').value || '').toLowerCase();
+      const cat = document.getElementById('basket-cat-filter').value;
+      const filtered = [...state.expenses]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .filter(e => {
+          const matchCat = cat === 'All' || e.module === cat;
+          const matchQ = !q || `${e.desc} ${e.module} ${paymentLabel(e.payment)}`.toLowerCase().includes(q);
+          return matchCat && matchQ;
+        });
+
+      const total = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+      document.getElementById('basket-filtered-total').textContent = fmtPeso(total);
+      document.getElementById('basket-rows').innerHTML = filtered.map(e => `
+        <tr>
+          <td class="py-2.5 pr-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(e.date)}</td>
+          <td class="py-2.5 pr-3 font-medium text-slate-900">${escapeHtml(e.desc)}</td>
+          <td class="py-2.5 pr-3"><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${escapeHtml(e.module)}</span></td>
+          <td class="py-2.5 pr-3 text-xs text-slate-600">${escapeHtml(paymentLabel(e.payment))}</td>
+          <td class="py-2.5 pr-3 text-right font-semibold text-slate-900 tabular-nums">${fmtPeso(e.amount)}</td>
+          <td class="py-2.5 text-right">
+            <button data-del-expense="${e.id}" class="p-1 text-slate-400 hover:text-rose-600 rounded" title="Delete entry">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="py-6 text-center text-sm text-slate-500">No entries match your filter.</td></tr>';
+    }
+
+    function renderHeirs() {
+      const done = state.heirDocs.filter(d => !!d.pdfName).length;
+      const total = state.heirDocs.length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('heir-progress-text').textContent = `${done} / ${total} documented (${pct}%)`;
+      document.getElementById('heir-progress-bar').style.width = `${pct}%`;
+
+      const accessColors = {
+        'Private': 'bg-slate-200 text-slate-700',
+        'Co-owner': 'bg-blue-100 text-blue-800',
+        'Heirs Only': 'bg-amber-100 text-amber-800'
+      };
+      document.getElementById('heir-docs-list').innerHTML = state.heirDocs.map(doc => `
+        <div class="p-4 rounded-xl border ${doc.pdfName ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-white'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-sm text-slate-900">${escapeHtml(doc.title)}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(doc.category)}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${accessColors[doc.access] || 'bg-slate-100 text-slate-700'}">${escapeHtml(doc.access)}</span>
+            </div>
+            ${doc.pdfName
+              ? `<p class="text-xs text-emerald-700 font-medium inline-flex items-center gap-1"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i> ${escapeHtml(doc.pdfName)} (${escapeHtml(doc.pdfSize)}) &middot; logged ${escapeHtml(doc.uploadedAt)}</p>`
+              : `<p class="text-xs text-slate-500">No PDF attached yet.</p>`
+            }
+          </div>
+          <label class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer transition shrink-0 ${doc.pdfName ? 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50' : 'bg-blue-600 text-white hover:bg-blue-700'}">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            ${doc.pdfName ? 'Replace PDF' : 'Attach PDF'}
+            <input type="file" accept=".pdf,application/pdf" data-doc-upload="${doc.id}" class="hidden" />
+          </label>
+        </div>
+      `).join('');
+
+      document.getElementById('heirs-people-grid').innerHTML = state.heirs.map(h => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+          <div class="flex items-start justify-between">
+            <p class="font-semibold text-sm text-slate-900">${escapeHtml(h.name)}</p>
+            <span class="text-xs font-bold text-blue-700 tabular-nums">${escapeHtml(h.share)}</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(h.relation)} &middot; Access: ${escapeHtml(h.access)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderSimulator() {
+      const cash = Number(document.getElementById('sim-cash').value);
+      const income = Number(document.getElementById('sim-income').value);
+      const inflPct = Number(document.getElementById('sim-inflation').value);
+      const medShock = Number(document.getElementById('sim-medshock').value);
+      const pauseRec = document.getElementById('sim-pause-rec').checked;
+      const payFull = document.getElementById('sim-pay-cards').checked;
+
+      document.getElementById('sim-cash-val').textContent = fmtPeso(cash);
+      document.getElementById('sim-income-val').textContent = fmtPeso(income);
+      document.getElementById('sim-inflation-val').textContent = `+${inflPct}%`;
+      document.getElementById('sim-medshock-val').textContent = fmtPeso(medShock);
+
+      // Compute real baseline burn from current Unified Basket
+      const baseAll = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const healthHyg = state.expenses
+        .filter(e => e.module === 'Health & Meds' || e.module === 'Hygiene')
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+      const recSpend = state.expenses
+        .filter(e => e.module === 'Recreation')
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+      const totalCardBal = state.cards.reduce((s, c) => s + Number(c.balance || 0), 0);
+
+      const inflAdd = healthHyg * (inflPct / 100);
+      const recCut = pauseRec ? recSpend : 0;
+      const cardInterestMonthly = payFull ? 0 : totalCardBal * 0.03;
+      const stressBurn = Math.max(0, baseAll + inflAdd - recCut + cardInterestMonthly);
+
+      const netMonthly = income - stressBurn;
+      const runway = netMonthly >= 0 ? 'Positive' : `${Math.max(0, ((cash - medShock) / Math.abs(netMonthly))).toFixed(1)} mos`;
+      const recommendedFund = stressBurn * 6;
+
+      document.getElementById('sim-kpis').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs text-slate-500">Adjusted Monthly Burn</p>
+          <p class="text-xl font-bold text-slate-900 mt-1 tabular-nums">${fmtPeso(stressBurn)}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Base basket: ${fmtPeso(baseAll)}</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs text-slate-500">Cash Runway (Post-Shock)</p>
+          <p class="text-xl font-bold ${netMonthly >= 0 ? 'text-emerald-600' : 'text-amber-600'} mt-1 tabular-nums">${runway}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Net flow: ${netMonthly >= 0 ? '+' : ''}${fmtPeso(netMonthly)}/mo</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs text-slate-500">6-Month Target Reserve</p>
+          <p class="text-xl font-bold text-blue-700 mt-1 tabular-nums">${fmtPeso(recommendedFund)}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">${payFull ? '₱0/mo card interest' : fmtPeso(cardInterestMonthly) + '/mo interest penalty'}</p>
+        </div>
+      `;
+
+      const months = Array.from({ length: 13 }, (_, i) => `M${i}`);
+      const baseSeries = months.map((_, i) => Math.round(cash + (income - baseAll) * i));
+      const stressSeries = months.map((_, i) => {
+        const start = i === 0 ? cash - medShock : cash - medShock;
+        return Math.round(start + (income - stressBurn) * i);
+      });
+
+      const ctx = document.getElementById('chart-simulator').getContext('2d');
+      if (simChart) simChart.destroy();
+      simChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: months,
+          datasets: [
+            {
+              label: 'Baseline Cash',
+              data: baseSeries,
+              borderColor: '#64748b',
+              borderDash: [5, 4],
+              tension: 0.25,
+              fill: false
+            },
+            {
+              label: 'Stress Scenario Cash',
+              data: stressSeries,
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37,99,235,0.1)',
+              tension: 0.25,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtPeso(c.raw)}` } }
+          },
+          scales: {
+            y: {
+              ticks: { callback: v => '₱' + (v / 1000).toFixed(0) + 'k' },
+              grid: { color: '#f1f5f9' }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      const diff = stressSeries[12] - baseSeries[12];
+      document.getElementById('sim-insight').innerHTML = netMonthly >= 0
+        ? `Even with a <strong>${fmtPeso(medShock)}</strong> medical shock and <strong>+${inflPct}%</strong> health/hygiene inflation, your cash flow stays positive at <strong>+${fmtPeso(netMonthly)}/mo</strong>. Month-12 balance difference vs. baseline: <strong>${fmtPeso(diff)}</strong>.`
+        : `Under this stress scenario you draw down <strong>${fmtPeso(Math.abs(netMonthly))}/mo</strong>. ${payFull ? 'Paying credit cards in full avoids ~' + fmtPeso(totalCardBal * 0.03) + '/mo in revolving interest.' : 'Leaving credit cards unpaid adds ~' + fmtPeso(cardInterestMonthly) + '/mo in revolving interest.'}`;
+    }
+
+    function renderPets() {
+      const pets = state.pets || [];
+      const totalPets = pets.length;
+      const estFood = pets.reduce((s, p) => s + Number(p.foodCost || 0), 0);
+      const estGroom = pets.reduce((s, p) => s + Number(p.groomCost || 0), 0);
+      const petExpenses = state.expenses
+        .filter(e => e.module === 'Pets')
+        .sort((a, b) => b.date.localeCompare(a.date));
+      const actualPetSpend = petExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      document.getElementById('pets-kpis').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Total Enrolled Pets</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">${totalPets}</p>
+          <p class="text-xs text-slate-500 mt-1">Active in household system</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Est. Food / Month</p>
+          <p class="text-2xl font-bold text-amber-600 mt-1 tabular-nums">${fmtPeso(estFood)}</p>
+          <p class="text-xs text-slate-500 mt-1">Combined pet rations</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Est. Grooming / Cycle</p>
+          <p class="text-2xl font-bold text-blue-700 mt-1 tabular-nums">${fmtPeso(estGroom)}</p>
+          <p class="text-xs text-slate-500 mt-1">Per full groom round</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Logged Pet Spend</p>
+          <p class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">${fmtPeso(actualPetSpend)}</p>
+          <p class="text-xs text-slate-500 mt-1">${petExpenses.length} Basket entries</p>
+        </div>
+      `;
+
+      document.getElementById('pets-grid').innerHTML = pets.length ? pets.map(p => `
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/40 flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <p class="font-semibold text-base text-slate-900">${escapeHtml(p.name)}</p>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(p.species)}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(p.breed)} &middot; ${escapeHtml(p.age)} &middot; ${escapeHtml(p.weight)}</p>
+            </div>
+            <button data-del-pet="${p.id}" class="p-1 text-slate-400 hover:text-rose-600 rounded" title="Remove pet">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-white border border-slate-100">
+              <p class="text-slate-500">Food</p>
+              <p class="font-semibold text-slate-800 mt-0.5">${escapeHtml(p.foodType)}</p>
+              <p class="text-amber-700 font-semibold tabular-nums mt-0.5">${fmtPeso(p.foodCost)}/mo</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-100">
+              <p class="text-slate-500">Grooming (${escapeHtml(p.groomFreq)})</p>
+              <p class="font-semibold text-slate-800 mt-0.5">Next: ${escapeHtml(p.nextGroom || '—')}</p>
+              <p class="text-blue-700 font-semibold tabular-nums mt-0.5">${fmtPeso(p.groomCost)}</p>
+            </div>
+          </div>
+          ${p.vetNotes ? `<p class="text-xs text-slate-600 italic">Vet note: ${escapeHtml(p.vetNotes)}</p>` : ''}
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
+            <button data-pet-food="${p.id}" class="flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition">
+              Log Food (${fmtPeso(p.foodCost)})
+            </button>
+            <button data-pet-groom="${p.id}" class="flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+              Log Groom (${fmtPeso(p.groomCost)})
+            </button>
+          </div>
+        </div>
+      `).join('') : '<p class="text-sm text-slate-500 col-span-full py-6 text-center">No pets enrolled yet. Click <strong>Enroll New Pet</strong> above to add one.</p>';
+
+      document.getElementById('pets-expense-rows').innerHTML = petExpenses.length ? petExpenses.map(e => `
+        <tr>
+          <td class="py-2.5 pr-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(e.date)}</td>
+          <td class="py-2.5 pr-3 font-medium text-slate-900">${escapeHtml(e.desc)}</td>
+          <td class="py-2.5 pr-3 text-xs text-slate-600">${escapeHtml(paymentLabel(e.payment))}</td>
+          <td class="py-2.5 text-right font-semibold text-slate-900 tabular-nums">${fmtPeso(e.amount)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="4" class="py-6 text-center text-sm text-slate-500">No pet expenses logged yet.</td></tr>';
+    }
+
+    function sqlVal(v) {
+      if (v === null || v === undefined || v === '') return 'NULL';
+      if (typeof v === 'number' && !isNaN(v)) return String(v);
+      return "'" + String(v).replace(/'/g, "''") + "'";
+    }
+
+    function getSqlTables() {
+      return {
+        contacts: state.contacts || [],
+        credit_cards: state.cards || [],
+        inventory: state.inventory || [],
+        hospital_reports: state.reports || [],
+        pets: state.pets || [],
+        expenses: state.expenses || [],
+        heirs: state.heirs || [],
+        heir_docs: state.heirDocs || []
+      };
+    }
+
+    function buildSqlDump(dialect) {
+      const isSqlite = dialect === 'sqlite';
+      const lines = [];
+      lines.push(`-- Personal Life System SQL Dump (${isSqlite ? 'SQLite' : 'PostgreSQL / Supabase'})`);
+      lines.push(`-- Generated: 2026-12-29 | Local browser snapshot`);
+      lines.push('');
+      lines.push(`CREATE TABLE IF NOT EXISTS contacts (id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT, category TEXT, phone TEXT, email TEXT, notes TEXT);`);
+      lines.push(`CREATE TABLE IF NOT EXISTS credit_cards (id TEXT PRIMARY KEY, name TEXT NOT NULL, last4 TEXT, credit_limit ${isSqlite ? 'REAL' : 'NUMERIC(12,2)'}, balance ${isSqlite ? 'REAL' : 'NUMERIC(12,2)'}, due_day INTEGER);`);
+      lines.push(`CREATE TABLE IF NOT EXISTS inventory (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT, stock INTEGER, reorder INTEGER, expiry TEXT, unit_cost ${isSqlite ? 'REAL' : 'NUMERIC(10,2)'});`);
+      lines.push(`CREATE TABLE IF NOT EXISTS hospital_reports (id TEXT PRIMARY KEY, visit_date TEXT, facility TEXT, doctor TEXT, diagnosis TEXT, hmo TEXT, pdf_name TEXT, follow_up TEXT);`);
+      lines.push(`CREATE TABLE IF NOT EXISTS pets (id TEXT PRIMARY KEY, name TEXT NOT NULL, species TEXT, breed TEXT, age TEXT, weight TEXT, food_type TEXT, food_cost ${isSqlite ? 'REAL' : 'NUMERIC(10,2)'}, groom_cost ${isSqlite ? 'REAL' : 'NUMERIC(10,2)'}, groom_freq TEXT, next_groom TEXT, vet_notes TEXT);`);
+      lines.push(`CREATE TABLE IF NOT EXISTS expenses (id TEXT PRIMARY KEY, expense_date TEXT, description TEXT, module TEXT, payment TEXT, amount ${isSqlite ? 'REAL' : 'NUMERIC(12,2)'});`);
+      lines.push(`CREATE TABLE IF NOT EXISTS heirs (id TEXT PRIMARY KEY, name TEXT NOT NULL, relation TEXT, share TEXT, access_level TEXT);`);
+      lines.push(`CREATE TABLE IF NOT EXISTS heir_docs (id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT, access_level TEXT, pdf_name TEXT, pdf_size TEXT, uploaded_at TEXT);`);
+      lines.push('');
+
+      (state.contacts || []).forEach(c => {
+        lines.push(`INSERT INTO contacts (id, name, role, category, phone, email, notes) VALUES (${sqlVal(c.id)}, ${sqlVal(c.name)}, ${sqlVal(c.role)}, ${sqlVal(c.category)}, ${sqlVal(c.phone)}, ${sqlVal(c.email)}, ${sqlVal(c.notes)});`);
+      });
+      (state.cards || []).forEach(c => {
+        lines.push(`INSERT INTO credit_cards (id, name, last4, credit_limit, balance, due_day) VALUES (${sqlVal(c.id)}, ${sqlVal(c.name)}, ${sqlVal(c.last4)}, ${Number(c.limit || 0)}, ${Number(c.balance || 0)}, ${Number(c.dueDay || 0)});`);
+      });
+      (state.inventory || []).forEach(i => {
+        lines.push(`INSERT INTO inventory (id, name, type, stock, reorder, expiry, unit_cost) VALUES (${sqlVal(i.id)}, ${sqlVal(i.name)}, ${sqlVal(i.type)}, ${Number(i.stock || 0)}, ${Number(i.reorder || 0)}, ${sqlVal(i.expiry)}, ${Number(i.unitCost || 0)});`);
+      });
+      (state.reports || []).forEach(r => {
+        lines.push(`INSERT INTO hospital_reports (id, visit_date, facility, doctor, diagnosis, hmo, pdf_name, follow_up) VALUES (${sqlVal(r.id)}, ${sqlVal(r.date)}, ${sqlVal(r.facility)}, ${sqlVal(r.doctor)}, ${sqlVal(r.diagnosis)}, ${sqlVal(r.hmo)}, ${sqlVal(r.pdfName)}, ${sqlVal(r.followUp)});`);
+      });
+      (state.pets || []).forEach(p => {
+        lines.push(`INSERT INTO pets (id, name, species, breed, age, weight, food_type, food_cost, groom_cost, groom_freq, next_groom, vet_notes) VALUES (${sqlVal(p.id)}, ${sqlVal(p.name)}, ${sqlVal(p.species)}, ${sqlVal(p.breed)}, ${sqlVal(p.age)}, ${sqlVal(p.weight)}, ${sqlVal(p.foodType)}, ${Number(p.foodCost || 0)}, ${Number(p.groomCost || 0)}, ${sqlVal(p.groomFreq)}, ${sqlVal(p.nextGroom)}, ${sqlVal(p.vetNotes)});`);
+      });
+      (state.expenses || []).forEach(e => {
+        lines.push(`INSERT INTO expenses (id, expense_date, description, module, payment, amount) VALUES (${sqlVal(e.id)}, ${sqlVal(e.date)}, ${sqlVal(e.desc)}, ${sqlVal(e.module)}, ${sqlVal(e.payment)}, ${Number(e.amount || 0)});`);
+      });
+      (state.heirs || []).forEach(h => {
+        lines.push(`INSERT INTO heirs (id, name, relation, share, access_level) VALUES (${sqlVal(h.id)}, ${sqlVal(h.name)}, ${sqlVal(h.relation)}, ${sqlVal(h.share)}, ${sqlVal(h.access)});`);
+      });
+      (state.heirDocs || []).forEach(d => {
+        lines.push(`INSERT INTO heir_docs (id, title, category, access_level, pdf_name, pdf_size, uploaded_at) VALUES (${sqlVal(d.id)}, ${sqlVal(d.title)}, ${sqlVal(d.category)}, ${sqlVal(d.access)}, ${sqlVal(d.pdfName)}, ${sqlVal(d.pdfSize)}, ${sqlVal(d.uploadedAt)});`);
+      });
+      return lines.join('\n');
+    }
+
+    const SQL_PRESETS = {
+      spend_by_module: `SELECT module, COUNT(*) AS entries, SUM(amount) AS total_php\nFROM expenses\nGROUP BY module\nORDER BY total_php DESC;`,
+      expenses_all: `SELECT * FROM expenses ORDER BY date DESC;`,
+      pets_summary: `SELECT * FROM pets ORDER BY name ASC;`,
+      cards_due: `SELECT * FROM credit_cards ORDER BY balance DESC;`,
+      low_stock: `SELECT * FROM inventory WHERE stock <= reorder;`,
+      heirs_pending: `SELECT * FROM heir_docs WHERE pdfName = '';`,
+      contacts_dir: `SELECT * FROM contacts ORDER BY category ASC;`
+    };
+
+    function runSqlQuery(rawQuery) {
+      const q = (rawQuery || '').trim().replace(/;+$/, '');
+      const t0 = performance.now();
+      const tables = getSqlTables();
+      let rows = [];
+      let error = '';
+
+      try {
+        const lower = q.toLowerCase().replace(/\s+/g, ' ');
+        // Built-in GROUP BY preset handler for expenses
+        if (lower.includes('from expenses') && lower.includes('group by module')) {
+          const map = {};
+          state.expenses.forEach(e => {
+            if (!map[e.module]) map[e.module] = { module: e.module, entries: 0, total_php: 0 };
+            map[e.module].entries += 1;
+            map[e.module].total_php += Number(e.amount || 0);
+          });
+          rows = Object.values(map).sort((a, b) => b.total_php - a.total_php);
+        } else if (lower.includes('from inventory') && lower.includes('stock <= reorder')) {
+          rows = state.inventory.filter(i => Number(i.stock) <= Number(i.reorder));
+        } else {
+          // Generic SELECT <cols> FROM <table> [WHERE col = 'val'] [ORDER BY col ASC|DESC] [LIMIT n]
+          const m = q.match(/^SELECT\s+(.+?)\s+FROM\s+(\w+)(?:\s+WHERE\s+(.+?))?(?:\s+ORDER\s+BY\s+(\w+)(?:\s+(ASC|DESC))?)?(?:\s+LIMIT\s+(\d+))?$/i);
+          if (!m) {
+            throw new Error("Use a preset or: SELECT * FROM <table> [WHERE col = 'value'] [ORDER BY col ASC|DESC] [LIMIT n]");
+          }
+          const [, colsPart, tblName, wherePart, orderCol, orderDir, limitPart] = m;
+          const tbl = tables[tblName];
+          if (!tbl) {
+            throw new Error(`Unknown table "${tblName}". Available: ${Object.keys(tables).join(', ')}`);
+          }
+          rows = tbl.map(r => ({ ...r }));
+
+          if (wherePart) {
+            const wm = wherePart.match(/^(\w+)\s*(=|!=|<|>|<=|>=)\s*(.+)$/);
+            if (wm) {
+              const [, col, op, rawVal] = wm;
+              const cleanVal = rawVal.trim().replace(/^['"]|['"]$/g, '');
+              rows = rows.filter(r => {
+                const lv = r[col];
+                const rv = (tables[tblName][0] && typeof tables[tblName][0][col] === 'number' && !isNaN(Number(cleanVal)))
+                  ? Number(cleanVal)
+                  : cleanVal;
+                if (op === '=') return String(lv ?? '') == String(rv);
+                if (op === '!=') return String(lv ?? '') != String(rv);
+                if (op === '<') return Number(lv) < Number(rv);
+                if (op === '>') return Number(lv) > Number(rv);
+                if (op === '<=') return Number(lv) <= Number(rv);
+                if (op === '>=') return Number(lv) >= Number(rv);
+                return true;
+              });
+            }
+          }
+
+          if (orderCol) {
+            const desc = (orderDir || 'ASC').toUpperCase() === 'DESC';
+            rows.sort((a, b) => {
+              const av = a[orderCol] ?? '';
+              const bv = b[orderCol] ?? '';
+              if (typeof av === 'number' && typeof bv === 'number') return desc ? bv - av : av - bv;
+              return desc ? String(bv).localeCompare(String(av)) : String(av).localeCompare(String(bv));
+            });
+          }
+
+          if (colsPart.trim() !== '*') {
+            const wanted = colsPart.split(',').map(c => c.trim().split(/\s+AS\s+/i)[0].trim());
+            rows = rows.map(r => {
+              const obj = {};
+              wanted.forEach(c => { obj[c] = r[c]; });
+              return obj;
+            });
+          }
+
+          if (limitPart) rows = rows.slice(0, Number(limitPart));
+        }
+      } catch (err) {
+        error = err.message;
+      }
+
+      const ms = (performance.now() - t0).toFixed(1);
+      const meta = document.getElementById('sql-result-meta');
+      const thead = document.getElementById('sql-result-head');
+      const tbody = document.getElementById('sql-result-body');
+
+      if (error) {
+        meta.innerHTML = `<span class="text-rose-600">Query error: ${escapeHtml(error)}</span>`;
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+        return;
+      }
+
+      meta.textContent = `${rows.length} row(s) returned in ${ms} ms`;
+      if (!rows.length) {
+        thead.innerHTML = '';
+        tbody.innerHTML = '<tr><td class="p-4 text-center text-slate-500">0 matching rows.</td></tr>';
+        return;
+      }
+      const cols = Object.keys(rows[0]);
+      thead.innerHTML = `<tr>${cols.map(c => `<th class="px-3 py-2 whitespace-nowrap">${escapeHtml(c)}</th>`).join('')}</tr>`;
+      tbody.innerHTML = rows.map(r => `<tr>${cols.map(c => `<td class="px-3 py-2 whitespace-nowrap text-slate-800">${escapeHtml(r[c] ?? '—')}</td>`).join('')}</tr>`).join('');
+    }
+
+    function downloadSqlDump() {
+      const dialect = document.getElementById('sql-dialect') ? document.getElementById('sql-dialect').value : 'postgres';
+      const sql = buildSqlDump(dialect);
+      const blob = new Blob([sql], { type: 'application/sql' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `personal_life_system_${dialect}.sql`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${dialect.toUpperCase()} .sql dump`);
+    }
+
+    function renderSql() {
+      const tables = getSqlTables();
+      document.getElementById('sql-tables-strip').innerHTML = Object.entries(tables).map(([name, rows]) => `
+        <button data-sql-table="${name}" class="p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-left transition">
+          <p class="font-mono text-[11px] font-semibold text-slate-800 truncate">${name}</p>
+          <p class="text-[11px] text-slate-500 tabular-nums">${rows.length} rows</p>
+        </button>
+      `).join('');
+
+      const dialect = document.getElementById('sql-dialect').value;
+      const dump = buildSqlDump(dialect);
+      document.getElementById('sql-dump-preview').textContent = dump;
+      document.getElementById('sql-dump-size').textContent = `${(dump.length / 1024).toFixed(1)} KB · ${dump.split('\n').length} lines`;
+      runSqlQuery(document.getElementById('sql-query-input').value);
+    }
+
+    function renderActiveTab() {
+      if (activeTab === 'overview') renderOverview();
+      if (activeTab === 'phonebook') renderPhonebook();
+      if (activeTab === 'health') renderHealth();
+      if (activeTab === 'pets') renderPets();
+      if (activeTab === 'basket') renderBasket();
+      if (activeTab === 'heirs') renderHeirs();
+      if (activeTab === 'simulator') renderSimulator();
+      if (activeTab === 'sql') renderSql();
+    }
+
+    function openExpenseModal() {
+      const cardOptions = state.cards.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (**** ${escapeHtml(c.last4)})</option>`).join('');
+      openModal('Log Expense to Unified Basket', `
+        <form id="form-expense" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Description</label>
+            <input name="desc" required placeholder="e.g., Pharmacy refill, Grocery run" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Amount (₱)</label>
+              <input name="amount" type="number" min="1" step="1" required placeholder="1200" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Date</label>
+              <input name="date" type="date" value="2026-12-29" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Module</label>
+              <select name="module" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                <option>Health & Meds</option>
+                <option>Hygiene</option>
+                <option>Materials</option>
+                <option>Belongings</option>
+                <option>Recreation</option>
+                <option>Pets</option>
+                <option>Bills & Card Payment</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Payment Method</label>
+              <select name="payment" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                ${cardOptions}
+                <option value="GCash">GCash</option>
+                <option value="Maya">Maya</option>
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Add to Basket</button>
+        </form>
+      `, body => {
+        body.querySelector('#form-expense').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const fd = new FormData(ev.target);
+          const amount = Number(fd.get('amount'));
+          const payment = fd.get('payment');
+          state.expenses.unshift({
+            id: 'e' + Date.now(),
+            date: fd.get('date'),
+            desc: fd.get('desc'),
+            module: fd.get('module'),
+            payment,
+            amount
+          });
+          const card = state.cards.find(c => c.id === payment);
+          if (card) card.balance += amount;
+          saveState();
+          closeModal();
+          renderActiveTab();
+          if (window.lucide) lucide.createIcons();
+          showToast(`Logged ${fmtPeso(amount)} to Unified Basket`);
+        });
+      });
+    }
+
+    // Event bindings
+    document.getElementById('nav-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('.nav-btn');
+      if (btn) switchTab(btn.dataset.tab);
+    });
+
+    document.addEventListener('click', e => {
+      const goto = e.target.closest('[data-goto]');
+      if (goto) { switchTab(goto.dataset.goto); return; }
+
+      const sqlPreset = e.target.closest('[data-sql-preset]');
+      if (sqlPreset) {
+        const q = SQL_PRESETS[sqlPreset.dataset.sqlPreset];
+        if (q) { document.getElementById('sql-query-input').value = q; runSqlQuery(q); }
+        return;
+      }
+
+      const sqlTbl = e.target.closest('[data-sql-table]');
+      if (sqlTbl) {
+        const q = `SELECT * FROM ${sqlTbl.dataset.sqlTable};`;
+        document.getElementById('sql-query-input').value = q;
+        runSqlQuery(q);
+        return;
+      }
+
+      const invBtn = e.target.closest('[data-inv-filter]');
+      if (invBtn) { invFilter = invBtn.dataset.invFilter; renderHealth(); if (window.lucide) lucide.createIcons(); return; }
+
+      const dec = e.target.closest('[data-stock-dec]');
+      if (dec) {
+        const it = state.inventory.find(i => i.id === dec.dataset.stockDec);
+        if (it && it.stock > 0) { it.stock--; saveState(); renderHealth(); if (window.lucide) lucide.createIcons(); }
+        return;
+      }
+
+      const inc = e.target.closest('[data-stock-inc]');
+      if (inc) {
+        const it = state.inventory.find(i => i.id === inc.dataset.stockInc);
+        if (it) { it.stock++; saveState(); renderHealth(); if (window.lucide) lucide.createIcons(); }
+        return;
+      }
+
+      const restock = e.target.closest('[data-restock]');
+      if (restock) {
+        const it = state.inventory.find(i => i.id === restock.dataset.restock);
+        if (it) {
+          it.stock += 5;
+          const mod = it.type === 'Hygiene' ? 'Hygiene' : it.type === 'Materials' ? 'Materials' : 'Health & Meds';
+          state.expenses.unshift({
+            id: 'e' + Date.now(),
+            date: '2026-12-29',
+            desc: `Restock: ${it.name}`,
+            module: mod,
+            payment: 'CARD-01',
+            amount: it.unitCost
+          });
+          const card = state.cards.find(c => c.id === 'CARD-01');
+          if (card) card.balance += it.unitCost;
+          saveState();
+          renderHealth();
+          if (window.lucide) lucide.createIcons();
+          showToast(`Restocked ${it.name} (+5) & logged ${fmtPeso(it.unitCost)}`);
+        }
+        return;
+      }
+
+      const payCard = e.target.closest('[data-pay-card]');
+      if (payCard) {
+        const c = state.cards.find(x => x.id === payCard.dataset.payCard);
+        if (c && c.balance > 0) {
+          const paid = c.balance;
+          c.balance = 0;
+          state.expenses.unshift({
+            id: 'e' + Date.now(),
+            date: '2026-12-29',
+            desc: `Full Payment: ${c.name}`,
+            module: 'Bills & Card Payment',
+            payment: 'Bank Transfer',
+            amount: paid
+          });
+          saveState();
+          renderBasket();
+          if (window.lucide) lucide.createIcons();
+          showToast(`Paid ${fmtPeso(paid)} for ${c.name}`);
+        }
+        return;
+      }
+
+      const petFood = e.target.closest('[data-pet-food]');
+      if (petFood) {
+        const p = (state.pets || []).find(x => x.id === petFood.dataset.petFood);
+        if (p) {
+          state.expenses.unshift({
+            id: 'e' + Date.now(),
+            date: '2026-12-29',
+            desc: `Pet Food: ${p.name} (${p.foodType})`,
+            module: 'Pets',
+            payment: 'CARD-01',
+            amount: Number(p.foodCost || 0)
+          });
+          const card = state.cards.find(c => c.id === 'CARD-01');
+          if (card) card.balance += Number(p.foodCost || 0);
+          saveState(); renderPets(); if (window.lucide) lucide.createIcons();
+          showToast(`Logged food for ${p.name} (${fmtPeso(p.foodCost)}) to Basket`);
+        }
+        return;
+      }
+
+      const petGroom = e.target.closest('[data-pet-groom]');
+      if (petGroom) {
+        const p = (state.pets || []).find(x => x.id === petGroom.dataset.petGroom);
+        if (p) {
+          state.expenses.unshift({
+            id: 'e' + Date.now(),
+            date: '2026-12-29',
+            desc: `Grooming: ${p.name} (${p.breed})`,
+            module: 'Pets',
+            payment: 'GCash',
+            amount: Number(p.groomCost || 0)
+          });
+          saveState(); renderPets(); if (window.lucide) lucide.createIcons();
+          showToast(`Logged grooming for ${p.name} (${fmtPeso(p.groomCost)}) to Basket`);
+        }
+        return;
+      }
+
+      const delPet = e.target.closest('[data-del-pet]');
+      if (delPet) {
+        const idx = (state.pets || []).findIndex(x => x.id === delPet.dataset.delPet);
+        if (idx >= 0) {
+          const removed = state.pets.splice(idx, 1)[0];
+          saveState(); renderPets(); if (window.lucide) lucide.createIcons();
+          showToast(`Removed ${removed.name} from enrolled pets`);
+        }
+        return;
+      }
+
+      const delExp = e.target.closest('[data-del-expense]');
+      if (delExp) {
+        const idx = state.expenses.findIndex(x => x.id === delExp.dataset.delExpense);
+        if (idx >= 0) {
+          const removed = state.expenses.splice(idx, 1)[0];
+          const card = state.cards.find(c => c.id === removed.payment);
+          if (card) card.balance = Math.max(0, card.balance - Number(removed.amount || 0));
+          saveState();
+          renderBasket();
+          if (window.lucide) lucide.createIcons();
+          showToast('Removed expense entry');
+        }
+      }
+    });
+
+    // Local PDF attachment simulation
+    document.addEventListener('change', e => {
+      const inp = e.target.closest('[data-doc-upload]');
+      if (inp && inp.files && inp.files[0]) {
+        const file = inp.files[0];
+        const doc = state.heirDocs.find(d => d.id === inp.dataset.docUpload);
+        if (doc) {
+          doc.pdfName = file.name;
+          doc.pdfSize = file.size > 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+          doc.uploadedAt = '2026-12-29';
+          saveState();
+          renderHeirs();
+          if (window.lucide) lucide.createIcons();
+          showToast(`Attached ${file.name} locally`);
+        }
+      }
+    });
+
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-overlay').addEventListener('click', e => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    document.getElementById('btn-quick-expense').addEventListener('click', openExpenseModal);
+    document.getElementById('btn-add-expense-2').addEventListener('click', openExpenseModal);
+
+    document.getElementById('btn-edit-profile').addEventListener('click', () => {
+      const p = state.profile;
+      openModal('Edit Personal Info Vault', `
+        <form id="form-profile" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Full Name</label><input name="fullName" value="${escapeHtml(p.fullName)}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Blood Type</label><input name="bloodType" value="${escapeHtml(p.bloodType)}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Allergies</label><input name="allergies" value="${escapeHtml(p.allergies)}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div class="col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Location</label><input name="location" value="${escapeHtml(p.location)}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div class="col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">ICE Contact</label><input name="iceContact" value="${escapeHtml(p.iceContact)}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">PhilHealth (masked)</label><input name="philHealth" value="${escapeHtml(p.philHealth)}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">SSS (masked)</label><input name="sss" value="${escapeHtml(p.sss)}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Save Vault Profile</button>
+        </form>
+      `, body => {
+        body.querySelector('#form-profile').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const fd = new FormData(ev.target);
+          ['fullName', 'bloodType', 'allergies', 'location', 'iceContact', 'philHealth', 'sss'].forEach(k => state.profile[k] = fd.get(k));
+          saveState(); closeModal(); renderPhonebook(); showToast('Personal Vault updated');
+        });
+      });
+    });
+
+    document.getElementById('btn-add-contact').addEventListener('click', () => {
+      openModal('Add Phone Book Contact', `
+        <form id="form-contact" class="space-y-3">
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Name</label><input name="name" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Category</label>
+              <select name="category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                <option>Emergency</option><option>Family</option><option>Doctor / Hospital</option><option>Bank / Card</option><option>Supplier</option><option>Legal / Heirs</option>
+              </select>
+            </div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Phone</label><input name="phone" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Role / Relationship</label><input name="role" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Notes</label><input name="notes" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Save Contact</button>
+        </form>
+      `, body => {
+        body.querySelector('#form-contact').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const fd = new FormData(ev.target);
+          state.contacts.unshift({ id: 'c' + Date.now(), name: fd.get('name'), category: fd.get('category'), phone: fd.get('phone'), role: fd.get('role'), email: '', notes: fd.get('notes') });
+          saveState(); closeModal(); renderPhonebook(); showToast('Contact added');
+        });
+      });
+    });
+
+    document.getElementById('btn-add-inventory').addEventListener('click', () => {
+      openModal('Add Medicine / Hygiene / Material Item', `
+        <form id="form-inv" class="space-y-3">
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Item Name</label><input name="name" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Type</label>
+              <select name="type" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                <option>Maintenance</option><option>Acute</option><option>Supplement</option><option>Hygiene</option><option>Materials</option>
+              </select>
+            </div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Unit Cost (₱)</label><input name="unitCost" type="number" min="1" required value="250" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Initial Stock</label><input name="stock" type="number" min="0" required value="5" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Reorder At</label><input name="reorder" type="number" min="1" required value="3" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Expiry Date</label><input name="expiry" type="date" value="2027-12-31" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Add Item</button>
+        </form>
+      `, body => {
+        body.querySelector('#form-inv').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const fd = new FormData(ev.target);
+          state.inventory.unshift({ id: 'i' + Date.now(), name: fd.get('name'), type: fd.get('type'), stock: Number(fd.get('stock')), reorder: Number(fd.get('reorder')), unitCost: Number(fd.get('unitCost')), expiry: fd.get('expiry') });
+          saveState(); closeModal(); renderHealth(); if (window.lucide) lucide.createIcons(); showToast('Item added to tracker');
+        });
+      });
+    });
+
+    document.getElementById('btn-add-report').addEventListener('click', () => {
+      openModal('Add Hospital Report', `
+        <form id="form-rep" class="space-y-3">
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Diagnosis / Test Summary</label><input name="diagnosis" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Facility</label><input name="facility" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Doctor</label><input name="doctor" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Visit Date</label><input name="date" type="date" value="2026-12-29" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Follow-up Date</label><input name="followUp" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Coverage</label>
+              <select name="hmo" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"><option>HMO Approved</option><option>PhilHealth</option><option>Self-paid</option></select>
+            </div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">PDF Filename</label><input name="pdfName" placeholder="report.pdf" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Save Report</button>
+        </form>
+      `, body => {
+        body.querySelector('#form-rep').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const fd = new FormData(ev.target);
+          state.reports.unshift({ id: 'r' + Date.now(), diagnosis: fd.get('diagnosis'), facility: fd.get('facility'), doctor: fd.get('doctor'), date: fd.get('date'), followUp: fd.get('followUp'), hmo: fd.get('hmo'), pdfName: fd.get('pdfName') });
+          saveState(); closeModal(); renderHealth(); if (window.lucide) lucide.createIcons(); showToast('Hospital report added');
+        });
+      });
+    });
+
+    document.getElementById('btn-add-pet').addEventListener('click', () => {
+      openModal('Enroll New Pet', `
+        <form id="form-pet" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Pet Name</label><input name="name" required placeholder="e.g., Buddy" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Species</label>
+              <select name="species" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                <option>Dog</option><option>Cat</option><option>Bird</option><option>Fish</option><option>Rabbit</option><option>Other</option>
+              </select>
+            </div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Breed</label><input name="breed" required placeholder="e.g., Shih Tzu" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Age</label><input name="age" placeholder="e.g., 1 yr" value="1 yr" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Weight</label><input name="weight" placeholder="e.g., 6 kg" value="5 kg" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Next Groom Date</label><input name="nextGroom" type="date" value="2027-01-29" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Food Type / Brand</label><input name="foodType" required placeholder="e.g., Dry Kibble (Chicken)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div class="grid grid-cols-3 gap-3">
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Food / Mo (₱)</label><input name="foodCost" type="number" min="0" required value="900" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Groom Cost (₱)</label><input name="groomCost" type="number" min="0" required value="650" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Groom Freq.</label>
+              <select name="groomFreq" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"><option>Monthly</option><option>Every 6 weeks</option><option>Quarterly</option></select>
+            </div>
+          </div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Vet / Vaccine Notes</label><input name="vetNotes" placeholder="Optional notes" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Enroll Pet</button>
+        </form>
+      `, body => {
+        body.querySelector('#form-pet').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const fd = new FormData(ev.target);
+          if (!Array.isArray(state.pets)) state.pets = [];
+          state.pets.push({
+            id: 'p' + Date.now(),
+            name: fd.get('name'),
+            species: fd.get('species'),
+            breed: fd.get('breed'),
+            age: fd.get('age') || '—',
+            weight: fd.get('weight') || '—',
+            foodType: fd.get('foodType'),
+            foodCost: Number(fd.get('foodCost') || 0),
+            groomCost: Number(fd.get('groomCost') || 0),
+            groomFreq: fd.get('groomFreq'),
+            nextGroom: fd.get('nextGroom'),
+            vetNotes: fd.get('vetNotes')
+          });
+          saveState(); closeModal(); renderPets(); if (window.lucide) lucide.createIcons();
+          showToast(`Enrolled ${fd.get('name')}! Total pets: ${state.pets.length}`);
+        });
+      });
+    });
+
+    document.getElementById('btn-add-heir-doc').addEventListener('click', () => {
+      openModal('Add Heir Document Slot', `
+        <form id="form-doc" class="space-y-3">
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Document Title</label><input name="title" required placeholder="e.g., Vehicle OR/CR" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Category</label>
+              <select name="category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"><option>Legal</option><option>Property</option><option>Insurance</option><option>Finance</option><option>Health</option><option>Identity</option></select>
+            </div>
+            <div><label class="block text-xs font-medium text-slate-700 mb-1">Access Level</label>
+              <select name="access" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"><option>Co-owner</option><option>Heirs Only</option><option>Private</option></select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Create Slot</button>
+        </form>
+      `, body => {
+        body.querySelector('#form-doc').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const fd = new FormData(ev.target);
+          state.heirDocs.push({ id: 'd' + Date.now(), title: fd.get('title'), category: fd.get('category'), access: fd.get('access'), pdfName: '', pdfSize: '', uploadedAt: '' });
+          saveState(); closeModal(); renderHeirs(); if (window.lucide) lucide.createIcons(); showToast('Document slot added');
+        });
+      });
+    });
+
+    // Search & filter listeners
+    ['contact-search', 'contact-filter'].forEach(id => document.getElementById(id).addEventListener('input', renderPhonebook));
+    ['basket-search', 'basket-cat-filter'].forEach(id => document.getElementById(id).addEventListener('input', renderBasket));
+    ['sim-cash', 'sim-income', 'sim-inflation', 'sim-medshock', 'sim-pause-rec', 'sim-pay-cards'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderSimulator);
+    });
+
+    // SQL Export & Console buttons
+    document.getElementById('btn-export-sql').addEventListener('click', downloadSqlDump);
+    document.getElementById('btn-download-sql-tab').addEventListener('click', downloadSqlDump);
+    document.getElementById('btn-run-sql').addEventListener('click', () => {
+      runSqlQuery(document.getElementById('sql-query-input').value);
+    });
+    document.getElementById('sql-dialect').addEventListener('change', renderSql);
+    document.getElementById('btn-copy-sql').addEventListener('click', () => {
+      const text = buildSqlDump(document.getElementById('sql-dialect').value);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied .sql dump to clipboard')).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+          showToast('Copied .sql dump to clipboard');
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        showToast('Copied .sql dump to clipboard');
+      }
+    });
+
+    // Export JSON & Reset
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'personal_life_system_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON backup');
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      state = defaultState();
+      saveState();
+      renderActiveTab();
+      if (window.lucide) lucide.createIcons();
+      showToast('Demo data restored');
+    });
+
+    // Initial render
+    switchTab('overview');
+  </script>
+</body>
+</html>
